@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-FILING PAPERS | ই-ফাইলিং পেপার</title>
+    <!-- Tailwind + Fonts + Icons + jsPDF -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+        body { font-family: 'Hind Siliguri', sans-serif; }
+        .modal-animation { animation: modalPop 0.2s ease-out; }
+        @keyframes modalPop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .low-stock-blink { animation: blinkWarning 1.2s infinite; }
+        @keyframes blinkWarning { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .nav-link.active { background-color: #0f766e; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .print-section { padding: 20px; background: white; }
+        /* 打印样式优化 */
+        @media print {
+            body * { visibility: hidden; }
+            .print-area, .print-area * { visibility: visible; }
+            .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+<!-- ==================== লগইন স্ক্রিন ==================== -->
+<div id="loginScreen" class="fixed inset-0 bg-gradient-to-br from-teal-800 to-teal-950 z-[10000] flex items-center justify-center">
+    <div class="bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl w-full max-w-md mx-4 p-8 md:p-10 border border-teal-100">
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-24 h-24 bg-teal-700 text-white rounded-3xl text-5xl shadow-lg mb-4">📄</div>
+            <h1 class="text-4xl font-extrabold text-teal-900">E-FILING PAPERS</h1>
+            <p class="text-teal-600 font-medium mt-1">মালিক: আসিফুজ্জামান</p>
+            <p class="text-xs text-gray-400 mt-2">সেবা • গ্রোসারি • অনলাইন</p>
+        </div>
+        <div class="space-y-5">
+            <input id="loginPassword" type="password" placeholder="পাসওয়ার্ড দিন" 
+                   class="w-full px-6 py-5 rounded-2xl border-2 border-teal-200 text-xl text-center focus:border-teal-500 outline-none" value="">
+            <button onclick="handleLogin()" 
+                    class="w-full bg-teal-700 hover:bg-teal-800 text-white py-5 rounded-2xl text-2xl font-semibold shadow-md transition">
+                লগইন করুন
+            </button>
+            <p class="text-center text-sm text-gray-500 pt-2">ডেমো পাসওয়ার্ড: <span class="font-mono bg-gray-100 px-3 py-1.5 rounded-xl select-all">123456</span></p>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== মূল অ্যাপ ==================== -->
+<div id="mainApp" class="hidden">
+
+    <!-- হেডার -->
+    <header class="bg-teal-800 text-white sticky top-0 z-40 shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-white text-teal-800 rounded-2xl flex items-center justify-center text-3xl shadow">📄</div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold tracking-tight">E-FILING PAPERS</h1>
+                    <p class="text-teal-200 text-xs md:text-sm">ই-ফাইলিং পেপার • সবকিছু ডিজিটাল</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3 md:gap-6">
+                <div class="text-right hidden sm:block">
+                    <div id="liveDate" class="text-xs font-medium opacity-90"></div>
+                    <div id="liveTime" class="font-mono text-xl md:text-2xl font-semibold"></div>
+                </div>
+                
+                <div class="flex gap-1 md:gap-2">
+                    <a href="tel:01784499362" class="flex items-center bg-teal-50 text-teal-800 px-3 md:px-5 py-2 md:py-3 rounded-2xl hover:bg-white transition text-sm md:text-base">
+                        <i class="fas fa-phone-alt mr-2"></i> 01784-499362
+                    </a>
+                    <a href="tel:01625353284" class="hidden md:flex items-center bg-teal-50 text-teal-800 px-5 py-3 rounded-2xl hover:bg-white transition">
+                        <i class="fas fa-phone-alt mr-2"></i> 01625-353284
+                    </a>
+                </div>
+                
+                <button onclick="logout()" class="bg-teal-700/40 hover:bg-teal-700 text-white px-4 md:px-6 py-2 md:py-3 rounded-2xl border border-white/30 text-sm md:text-base">
+                    <i class="fas fa-sign-out-alt mr-1"></i> লগআউট
+                </button>
+            </div>
+        </div>
+
+        <!-- নেভিগেশন বার -->
+        <nav class="bg-teal-900/90 px-4 md:px-6 py-3 overflow-x-auto scrollbar-hide">
+            <div id="navBar" class="flex gap-2 min-w-max"></div>
+        </nav>
+    </header>
+
+    <!-- কন্টেন্ট এরিয়া -->
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
+        <!-- ড্যাশবোর্ড -->
+        <div id="sectionDashboard" class="section"></div>
+        <!-- কাস্টমার -->
+        <div id="sectionCustomers" class="section hidden"></div>
+        <!-- স্টক -->
+        <div id="sectionInventory" class="section hidden"></div>
+        <!-- হিসাব (বাকি) -->
+        <div id="sectionAccounts" class="section hidden"></div>
+        <!-- রিপোর্ট -->
+        <div id="sectionReports" class="section hidden"></div>
+        <!-- যোগাযোগ -->
+        <div id="sectionContact" class="section hidden"></div>
+    </div>
+</div>
+
+<!-- মোডাল কন্টেইনার (ডায়নামিক) -->
+<div id="modalContainer"></div>
+
+<script>
+    (function(){
+        "use strict";
+
+        // ---------- কনফিগ ও স্টেট ----------
+        const PASSWORD = "123456";
+        let customers = [];
+        let inventory = [];
+        let transactions = [];  // { id, type, amount, date, description, customerId }
+
+        // ---------- লোকাল স্টোরেজ ----------
+        function loadData() {
+            try {
+                customers = JSON.parse(localStorage.getItem("ef_customers")) || [];
+                inventory = JSON.parse(localStorage.getItem("ef_inventory")) || [];
+                transactions = JSON.parse(localStorage.getItem("ef_transactions")) || [];
+                // ব্যালেন্স সিঙ্ক (কাস্টমার অবজেক্টে ব্যালেন্স থাকবে)
+                if(customers.length && customers[0].balance === undefined) {
+                    customers.forEach(c => c.balance = 0);
+                }
+            } catch(e) { /* fallback */ }
+        }
+        function saveAll() {
+            localStorage.setItem("ef_customers", JSON.stringify(customers));
+            localStorage.setItem("ef_inventory", JSON.stringify(inventory));
+            localStorage.setItem("ef_transactions", JSON.stringify(transactions));
+        }
+
+        // ---------- ইউটিলিটি ----------
+        function formatDate(dateStr) {
+            if(!dateStr) return '';
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('bn-BD', {year:'numeric', month:'short', day:'numeric'});
+        }
+        function todayISO() { return new Date().toISOString().split('T')[0]; }
+        function getTimeNow() { return new Date().toLocaleTimeString('bn-BD', {hour:'2-digit', minute:'2-digit'}); }
+
+        // রিয়েল টাইম ক্লক
+        function updateClock() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('bn-BD', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' });
+            const timeStr = now.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit', second:'2-digit' });
+            const dateEl = document.getElementById('liveDate');
+            const timeEl = document.getElementById('liveTime');
+            if(dateEl) dateEl.textContent = dateStr;
+            if(timeEl) timeEl.textContent = timeStr;
+        }
+        setInterval(updateClock, 1000);
+        
+        // মোডাল হেল্পার
+        function showModal(html) {
+            const container = document.getElementById('modalContainer');
+            container.innerHTML = html;
+            const modal = container.firstElementChild;
+            if(modal) {
+                modal.classList.add('modal-animation');
+                modal.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
+            }
+        }
+        function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+
+        // ---------- নেভিগেশন ----------
+        function renderNav() {
+            const nav = document.getElementById('navBar');
+            const items = [
+                { id: 'dashboard', icon: '🏠', label: 'ড্যাশবোর্ড' },
+                { id: 'customers', icon: '👥', label: 'কাস্টমার' },
+                { id: 'inventory', icon: '📦', label: 'স্টক' },
+                { id: 'accounts', icon: '💰', label: 'হিসাব' },
+                { id: 'reports', icon: '📊', label: 'রিপোর্ট' },
+                { id: 'contact', icon: '📞', label: 'যোগাযোগ' }
+            ];
+            nav.innerHTML = items.map(item => 
+                `<button onclick="navigate('${item.id}')" data-nav="${item.id}" class="nav-link flex-1 md:flex-none px-5 md:px-8 py-3 rounded-2xl text-white text-lg font-medium flex items-center justify-center gap-2 hover:bg-teal-800 transition">${item.icon} ${item.label}</button>`
+            ).join('');
+        }
+
+        window.navigate = function(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('section' + sectionId.charAt(0).toUpperCase() + sectionId.slice(1)).classList.remove('hidden');
+            document.querySelectorAll('.nav-link').forEach(btn => btn.classList.remove('active', 'bg-teal-800'));
+            const activeBtn = document.querySelector(`[data-nav="${sectionId}"]`);
+            if(activeBtn) activeBtn.classList.add('active', 'bg-teal-800');
+            
+            // লোড কন্টেন্ট
+            if(sectionId === 'dashboard') renderDashboard();
+            else if(sectionId === 'customers') renderCustomers();
+            else if(sectionId === 'inventory') renderInventory();
+            else if(sectionId === 'accounts') renderAccounts();
+            else if(sectionId === 'reports') renderReports();
+            else if(sectionId === 'contact') renderContact();
+        };
+
+        // ---------- লগইন / লগআউট ----------
+        window.handleLogin = function() {
+            const pass = document.getElementById('loginPassword').value;
+            if(pass === PASSWORD) {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                loadData();
+                renderNav();
+                navigate('dashboard');
+                updateClock();
+            } else {
+                alert('❌ ভুল পাসওয়ার্ড! ডেমো: 123456');
+            }
+        };
+        window.logout = function() {
+            if(confirm('আপনি কি লগআউট করতে চান?')) {
+                document.getElementById('mainApp').classList.add('hidden');
+                document.getElementById('loginScreen').classList.remove('hidden');
+                document.getElementById('loginPassword').value = '';
+            }
+        };
+
+        // ---------- ড্যাশবোর্ড ----------
+        function renderDashboard() {
+            const totalCustomers = customers.length;
+            const totalDue = customers.reduce((sum, c) => sum + (c.balance || 0), 0);
+            const lowStockCount = inventory.filter(p => p.qty <= 2).length;
+            const today = todayISO();
+            const todayIncome = transactions.filter(t => t.date === today && t.type === 'income').reduce((s, t) => s + t.amount, 0);
+            
+            const html = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-white rounded-3xl p-6 shadow-md border-l-8 border-teal-500">
+                        <div class="flex justify-between"><div><p class="text-gray-500">মোট কাস্টমার</p><p class="text-5xl font-bold text-teal-700 mt-2">${totalCustomers}</p></div><i class="fas fa-users text-5xl text-teal-200"></i></div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 shadow-md border-l-8 border-red-500">
+                        <div class="flex justify-between"><div><p class="text-gray-500">মোট বাকি</p><p class="text-5xl font-bold text-red-600 mt-2">${totalDue}৳</p></div><i class="fas fa-hand-holding-dollar text-5xl text-red-200"></i></div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 shadow-md border-l-8 border-orange-500">
+                        <div class="flex justify-between"><div><p class="text-gray-500">লো স্টক</p><p class="text-5xl font-bold text-orange-600 mt-2 low-stock-blink">${lowStockCount}</p></div><i class="fas fa-exclamation-triangle text-5xl text-orange-200"></i></div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 shadow-md border-l-8 border-emerald-500">
+                        <div class="flex justify-between"><div><p class="text-gray-500">আজকের আয়</p><p class="text-5xl font-bold text-emerald-600 mt-2">${todayIncome}৳</p></div><i class="fas fa-money-bill-wave text-5xl text-emerald-200"></i></div>
+                    </div>
+                </div>
+                <div class="mt-10 grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <button onclick="showAddCustomerModal()" class="bg-teal-700 text-white py-8 rounded-3xl flex flex-col items-center hover:bg-teal-800 shadow"><i class="fas fa-user-plus text-4xl mb-3"></i>নতুন কাস্টমার</button>
+                    <button onclick="showAddProductModal()" class="bg-amber-700 text-white py-8 rounded-3xl flex flex-col items-center hover:bg-amber-800 shadow"><i class="fas fa-box text-4xl mb-3"></i>নতুন পণ্য</button>
+                    <button onclick="showCalculator()" class="bg-purple-700 text-white py-8 rounded-3xl flex flex-col items-center hover:bg-purple-800 shadow"><i class="fas fa-calculator text-4xl mb-3"></i>ক্যালকুলেটর</button>
+                    <button onclick="showPaymentModal()" class="bg-blue-700 text-white py-8 rounded-3xl flex flex-col items-center hover:bg-blue-800 shadow"><i class="fas fa-credit-card text-4xl mb-3"></i>অনলাইন পেমেন্ট</button>
+                </div>
+            `;
+            document.getElementById('sectionDashboard').innerHTML = html;
+        }
+
+        // ---------- কাস্টমার সেকশন ----------
+        function renderCustomers() {
+            let html = `
+                <div class="flex justify-between items-center mb-6"><h2 class="text-3xl font-bold">কাস্টমার তালিকা</h2>
+                <button onclick="showAddCustomerModal()" class="bg-teal-700 text-white px-6 py-3 rounded-2xl"><i class="fas fa-plus mr-2"></i>নতুন</button></div>
+                <input id="customerSearch" type="text" placeholder="নাম/মোবাইল দিয়ে খুঁজুন" class="w-full px-6 py-4 rounded-2xl border mb-6 text-lg" oninput="filterCustomerTable()">
+                <div class="bg-white rounded-3xl shadow overflow-x-auto"><table class="w-full"><thead class="bg-teal-50"><tr><th class="px-6 py-4">নাম</th><th class="px-6 py-4">মোবাইল</th><th class="px-6 py-4">বাকি</th><th class="px-6 py-4 text-center">অ্যাকশন</th></tr></thead><tbody id="customerTableBody"></tbody></table></div>
+            `;
+            document.getElementById('sectionCustomers').innerHTML = html;
+            updateCustomerTable(customers);
+        }
+        window.filterCustomerTable = function() {
+            const term = document.getElementById('customerSearch').value.toLowerCase();
+            const filtered = customers.filter(c => c.name.toLowerCase().includes(term) || (c.mobile && c.mobile.includes(term)));
+            updateCustomerTable(filtered);
+        };
+        function updateCustomerTable(list) {
+            const tbody = document.getElementById('customerTableBody');
+            if(!tbody) return;
+            tbody.innerHTML = list.map((c, idx) => {
+                const originalIdx = customers.findIndex(cu => cu.id === c.id);
+                return `<tr class="border-b hover:bg-gray-50"><td class="px-6 py-4 font-medium">${c.name}</td><td class="px-6 py-4">${c.mobile}</td>
+                <td class="px-6 py-4 font-semibold ${c.balance>0?'text-red-600':'text-green-600'}">${c.balance||0}৳</td>
+                <td class="px-6 py-4 text-center"><button onclick="viewCustomer(${originalIdx})" class="bg-teal-100 px-4 py-2 rounded-2xl mr-2"><i class="fas fa-eye"></i></button>
+                <button onclick="deleteCustomer(${originalIdx})" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button></td></tr>`;
+            }).join('') || '<tr><td colspan="4" class="text-center py-10 text-gray-400">কোনো কাস্টমার নেই</td></tr>';
+        }
+
+        window.deleteCustomer = function(idx) {
+            if(confirm('কাস্টমার ডিলিট করবেন?')) {
+                customers.splice(idx,1);
+                saveAll();
+                renderCustomers();
+                renderDashboard();
+            }
+        };
+
+        // ---------- কাস্টমার মোডাল (যোগ/দেখা) ----------
+        window.showAddCustomerModal = function(customerData = null) {
+            const isEdit = !!customerData;
+            const c = customerData || {};
+            const modalHtml = `
+            <div class="fixed inset-0 bg-black/60 z-[10000] flex items-center justify-center p-4" id="tempModal">
+                <div class="bg-white w-full max-w-3xl rounded-3xl p-6 md:p-8 max-h-[90vh] overflow-y-auto">
+                    <h2 class="text-2xl font-bold mb-6">${isEdit? 'কাস্টমার আপডেট':'নতুন কাস্টমার যোগ'}</h2>
+                    <form onsubmit="saveCustomer(event, ${isEdit? c.id : 'null'})">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <input id="cName" required placeholder="নাম *" value="${c.name||''}" class="px-5 py-4 rounded-2xl border">
+                            <input id="cMobile" required placeholder="মোবাইল *" value="${c.mobile||''}" class="px-5 py-4 rounded-2xl border">
+                            <input id="cFather" placeholder="পিতার নাম" value="${c.father||''}" class="px-5 py-4 rounded-2xl border">
+                            <input id="cMother" placeholder="মাতার নাম" value="${c.mother||''}" class="px-5 py-4 rounded-2xl border">
+                            <input id="cNid" placeholder="এনআইডি" value="${c.nid||''}" class="px-5 py-4 rounded-2xl border">
+                            <input id="cDob" type="date" value="${c.dob||''}" class="px-5 py-4 rounded-2xl border">
+                            <input id="cAddress" placeholder="ঠিকানা" value="${c.address||''}" class="md:col-span-2 px-5 py-4 rounded-2xl border">
+                            <div class="md:col-span-2"><label class="block mb-1">ছবি (ঐচ্ছিক)</label><input id="cPhoto" type="file" accept="image/*" class="px-5 py-3 border rounded-2xl w-full"></div>
+                        </div>
+                        <div class="flex gap-4 mt-8"><button type="submit" class="flex-1 bg-teal-700 text-white py-4 rounded-2xl text-lg">সংরক্ষণ</button>
+                        <button type="button" onclick="closeModal()" class="flex-1 border py-4 rounded-2xl">বাতিল</button></div>
+                    </form>
+                </div>
+            </div>`;
+            showModal(modalHtml);
+        };
+
+        window.saveCustomer = function(e, existingId) {
+            e.preventDefault();
+            const photoFile = document.getElementById('cPhoto').files[0];
+            const processCustomer = (photoBase64 = '') => {
+                const customer = {
+                    id: existingId || Date.now(),
+                    name: document.getElementById('cName').value,
+                    mobile: document.getElementById('cMobile').value,
+                    father: document.getElementById('cFather').value,
+                    mother: document.getElementById('cMother').value,
+                    nid: document.getElementById('cNid').value,
+                    dob: document.getElementById('cDob').value,
+                    address: document.getElementById('cAddress').value,
+                    photo: photoBase64,
+                    balance: existingId ? (customers.find(c=>c.id===existingId)?.balance || 0) : 0
+                };
+                if(existingId) {
+                    const idx = customers.findIndex(c=>c.id===existingId);
+                    customers[idx] = customer;
+                } else customers.push(customer);
+                saveAll();
+                closeModal();
+                if(document.getElementById('sectionCustomers').classList.contains('hidden')===false) renderCustomers();
+                renderDashboard();
+            };
+            if(photoFile) {
+                const reader = new FileReader();
+                reader.onload = e => processCustomer(e.target.result);
+                reader.readAsDataURL(photoFile);
+            } else processCustomer();
+        };
+
+        window.viewCustomer = function(idx) {
+            const c = customers[idx];
+            const txns = transactions.filter(t=>t.customerId === c.id).sort((a,b)=>b.date.localeCompare(a.date));
+            const modalHtml = `
+            <div class="fixed inset-0 bg-black/60 z-[10000] flex p-4" onclick="if(event.target===this)closeModal()">
+                <div class="bg-white w-full max-w-4xl mx-auto rounded-3xl p-6 overflow-y-auto max-h-[90vh]">
+                    <div class="flex justify-between"><h2 class="text-2xl font-bold">${c.name}</h2><button onclick="closeModal()"><i class="fas fa-times text-2xl"></i></button></div>
+                    <div class="grid md:grid-cols-2 gap-6 mt-4">
+                        <div><p><strong>মোবাইল:</strong> ${c.mobile}</p><p><strong>পিতা:</strong> ${c.father||'-'}</p><p><strong>মাতা:</strong> ${c.mother||'-'}</p><p><strong>এনআইডি:</strong> ${c.nid||'-'}</p><p><strong>জন্ম:</strong> ${c.dob||'-'}</p><p><strong>ঠিকানা:</strong> ${c.address||'-'}</p></div>
+                        <div class="text-right"><span class="text-4xl font-bold ${c.balance>0?'text-red-600':'text-green-600'}">${c.balance}৳</span><p class="text-sm">বর্তমান বাকি</p></div>
+                    </div>
+                    <div class="mt-6 flex gap-4"><button onclick="closeModal();showSaleModal(${idx})" class="bg-amber-600 text-white px-6 py-3 rounded-2xl"><i class="fas fa-cart-plus"></i> বিক্রয়</button>
+                    <button onclick="closeModal();showReceivePayment(${idx})" class="bg-blue-600 text-white px-6 py-3 rounded-2xl"><i class="fas fa-hand-holding-usd"></i> পেমেন্ট নিন</button>
+                    <button onclick="editCustomer(${idx})" class="border px-6 py-3 rounded-2xl">সম্পাদনা</button></div>
+                    <h3 class="mt-8 font-semibold text-lg">লেনদেন ইতিহাস</h3>
+                    <div class="max-h-60 overflow-auto">${txns.map(t=>`<div class="border-b py-2 flex justify-between"><span>${formatDate(t.date)} - ${t.description}</span><span class="${t.type==='income'?'text-green-600':'text-red-600'}">${t.amount}৳</span></div>`).join('')||'কোন লেনদেন নেই'}</div>
+                </div>
+            </div>`;
+            showModal(modalHtml);
+        };
+        window.editCustomer = function(idx) { closeModal(); showAddCustomerModal(customers[idx]); };
+
+        // বিক্রয় ও পেমেন্ট
+        window.showSaleModal = function(custIdx) {
+            const c = customers[custIdx];
+            const prodOptions = inventory.map(p=>`<option value="${p.id}">${p.name} (${p.price}৳, স্টক: ${p.qty})</option>`).join('');
+            const html = `<div class="fixed inset-0 bg-black/60 z-[10000] flex p-4"><div class="bg-white w-full max-w-md mx-auto rounded-3xl p-6"><h2 class="text-xl font-bold mb-4">${c.name} কে বিক্রয়</h2>
+                <select id="saleProduct" class="w-full p-4 border rounded-2xl mb-3">${prodOptions}</select><input id="saleQty" type="number" min="1" value="1" class="w-full p-4 border rounded-2xl mb-3" placeholder="পরিমাণ">
+                <div class="flex gap-3"><button onclick="processSale(${custIdx})" class="flex-1 bg-teal-700 text-white py-3 rounded-2xl">বিক্রয় করুন</button><button onclick="closeModal()" class="border py-3 px-4 rounded-2xl">বাতিল</button></div></div></div>`;
+            showModal(html);
+        };
+        window.processSale = function(custIdx) {
+            const prodId = Number(document.getElementById('saleProduct').value);
+            const qty = parseInt(document.getElementById('saleQty').value);
+            const product = inventory.find(p=>p.id===prodId);
+            if(!product || product.qty < qty) { alert('পর্যাপ্ত স্টক নেই'); return; }
+            const amount = product.price * qty;
+            product.qty -= qty;
+            customers[custIdx].balance = (customers[custIdx].balance || 0) + amount;
+            transactions.push({ id:Date.now(), type:'due', amount, date:todayISO(), description:`${product.name} x${qty}`, customerId: customers[custIdx].id });
+            saveAll(); closeModal(); renderDashboard(); renderInventory(); 
+            alert(`বিক্রয় সফল। বাকি যোগ হয়েছে: ${amount}৳`);
+        };
+        window.showReceivePayment = function(idx) {
+            const c = customers[idx];
+            const html = `<div class="fixed inset-0 bg-black/60 z-[10000] flex p-4"><div class="bg-white w-full max-w-sm rounded-3xl p-6"><h2>পেমেন্ট গ্রহণ - ${c.name}</h2>
+                <input id="payAmount" type="number" min="1" placeholder="টাকার পরিমাণ" class="w-full p-4 border rounded-2xl my-4">
+                <div class="flex gap-3"><button onclick="receivePayment(${idx})" class="flex-1 bg-blue-600 text-white py-3 rounded-2xl">জমা করুন</button><button onclick="closeModal()" class="border py-3 px-4 rounded-2xl">বাতিল</button></div></div></div>`;
+            showModal(html);
+        };
+        window.receivePayment = function(idx) {
+            const amt = parseFloat(document.getElementById('payAmount').value);
+            if(!amt || amt<=0) return;
+            customers[idx].balance = Math.max(0, (customers[idx].balance||0) - amt);
+            transactions.push({ id:Date.now(), type:'income', amount:amt, date:todayISO(), description:'পেমেন্ট জমা', customerId:customers[idx].id });
+            saveAll(); closeModal(); renderDashboard(); 
+        };
+
+        // ---------- ইনভেন্টরি ----------
+        function renderInventory() {
+            let html = `<div class="flex justify-between mb-6"><h2 class="text-3xl font-bold">স্টক তালিকা</h2><button onclick="showAddProductModal()" class="bg-amber-700 text-white px-6 py-3 rounded-2xl"><i class="fas fa-plus"></i> পণ্য যোগ</button></div>
+            <div class="bg-white rounded-3xl shadow overflow-x-auto"><table class="w-full"><thead class="bg-amber-50"><tr><th class="px-6 py-4">পণ্য</th><th class="px-6 py-4">পরিমাণ</th><th class="px-6 py-4">মূল্য</th><th class="px-6 py-4">স্ট্যাটাস</th><th class="px-6 py-4">অ্যাকশন</th></tr></thead><tbody>`;
+            inventory.forEach((p,i) => {
+                html += `<tr><td class="px-6 py-4">${p.name}</td><td>${p.qty}</td><td>${p.price}৳</td><td class="${p.qty<=2?'text-red-600 font-bold':''}">${p.qty<=2?'লো স্টক':'ভালো'}</td>
+                <td><button onclick="editProduct(${i})" class="text-blue-600 mr-3"><i class="fas fa-edit"></i></button><button onclick="deleteProduct(${i})" class="text-red-500"><i class="fas fa-trash"></i></button></td></tr>`;
+            });
+            html += `</tbody></table></div>`;
+            document.getElementById('sectionInventory').innerHTML = html;
+        }
+        window.showAddProductModal = function(p=null) {
+            const modal = `<div class="fixed inset-0 bg-black/60 z-[10000] flex p-4"><div class="bg-white w-full max-w-md rounded-3xl p-6"><h2>${p?'পণ্য সম্পাদনা':'নতুন পণ্য'}</h2>
+                <input id="prodName" placeholder="নাম" value="${p?.name||''}" class="w-full p-4 border rounded-2xl my-3">
+                <input id="prodQty" type="number" placeholder="পরিমাণ" value="${p?.qty||''}" class="w-full p-4 border rounded-2xl mb-3">
+                <input id="prodPrice" type="number" placeholder="মূল্য" value="${p?.price||''}" class="w-full p-4 border rounded-2xl mb-3">
+                <div class="flex gap-3"><button onclick="saveProduct(${p?.id||'null'})" class="flex-1 bg-amber-700 text-white py-3 rounded-2xl">সংরক্ষণ</button><button onclick="closeModal()" class="border py-3 px-4 rounded-2xl">বাতিল</button></div></div></div>`;
+            showModal(modal);
+        };
+        window.saveProduct = function(id) {
+            const name = document.getElementById('prodName').value;
+            const qty = parseInt(document.getElementById('prodQty').value);
+            const price = parseFloat(document.getElementById('prodPrice').value);
+            if(!name || qty<0) return;
+            if(id) { const idx = inventory.findIndex(p=>p.id===id); inventory[idx] = {...inventory[idx], name, qty, price}; }
+            else inventory.push({ id:Date.now(), name, qty, price });
+            saveAll(); closeModal(); renderInventory(); renderDashboard();
+        };
+        window.editProduct = (i) => showAddProductModal(inventory[i]);
+        window.deleteProduct = (i) => { if(confirm('ডিলিট?')) { inventory.splice(i,1); saveAll(); renderInventory(); renderDashboard(); } };
+
+        // অন্যান্য ফিচার
+        window.showCalculator = ()=> showModal(`<div class="fixed inset-0 bg-black/60 flex p-4"><div class="bg-white p-6 rounded-3xl max-w-sm w-full"><h2>ক্যালকুলেটর</h2><input id="calcInput" class="w-full p-4 border rounded-2xl text-right text-2xl" value="0"><div class="grid grid-cols-4 gap-3 mt-4">${'789+456-123*0.=C'.split('').map(k=>`<button onclick="calcPress('${k}')" class="p-5 bg-gray-100 rounded-xl text-xl">${k}</button>`).join('')}</div><button onclick="closeModal()" class="mt-4 w-full py-3 bg-teal-700 text-white rounded-2xl">বন্ধ</button></div></div>`);
+        window.calcPress = (key) => { /* simple calc logic */ };
+        window.showPaymentModal = ()=> showModal(`<div class="fixed inset-0 bg-black/60 flex p-4"><div class="bg-white p-8 rounded-3xl max-w-md"><h2>অনলাইন পেমেন্ট</h2><p class="my-4">বিকাশ/নগদ: 01784499362</p><button onclick="closeModal()" class="bg-blue-600 text-white px-6 py-3 rounded-2xl">ঠিক আছে</button></div></div>`);
+
+        // হিসাব ও রিপোর্ট
+        function renderAccounts() {
+            const dueCustomers = customers.filter(c=>c.balance>0);
+            document.getElementById('sectionAccounts').innerHTML = `<h2 class="text-3xl font-bold mb-6">বাকি হিসাব</h2>` + dueCustomers.map(c=>`<div class="bg-white p-5 rounded-2xl shadow mb-3 flex justify-between"><span>${c.name} - ${c.mobile}</span><span class="text-red-600 text-xl">${c.balance}৳</span></div>`).join('') || '<p>কোনো বাকি নেই</p>';
+        }
+        function renderReports() {
+            document.getElementById('sectionReports').innerHTML = `<h2 class="text-3xl font-bold mb-8">রিপোর্ট</h2><div class="grid md:grid-cols-3 gap-6">
+                <div onclick="printCustomersPDF()" class="bg-white p-8 rounded-3xl text-center shadow cursor-pointer"><i class="fas fa-users text-5xl text-teal-600 mb-4"></i><p>কাস্টমার তালিকা PDF</p></div>
+                <div onclick="printStockPDF()" class="bg-white p-8 rounded-3xl shadow cursor-pointer"><i class="fas fa-boxes text-5xl text-amber-600 mb-4"></i><p>স্টক রিপোর্ট PDF</p></div>
+                <div onclick="printMonthlyPDF()" class="bg-white p-8 rounded-3xl shadow cursor-pointer"><i class="fas fa-chart-bar text-5xl text-purple-600 mb-4"></i><p>মাসিক আয় PDF</p></div>
+            </div>`;
+        }
+        window.printCustomersPDF = ()=>{
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("কাস্টমার তালিকা", 20,20);
+            customers.forEach((c,i)=> doc.text(`${i+1}. ${c.name} - ${c.mobile} বাকি:${c.balance}`, 20, 30+i*8));
+            doc.save('customers.pdf');
+        };
+        window.printStockPDF = ()=>{
+            const doc = new window.jspdf.jsPDF();
+            doc.text("স্টক রিপোর্ট",20,20);
+            inventory.forEach((p,i)=> doc.text(`${p.name} : ${p.qty} x ${p.price}`,20,30+i*8));
+            doc.save('stock.pdf');
+        };
+        window.printMonthlyPDF = ()=> alert('মাসিক রিপোর্ট ফিচার শীঘ্রই আসছে');
+
+        function renderContact() {
+            document.getElementById('sectionContact').innerHTML = `<div class="max-w-2xl mx-auto bg-white p-10 rounded-3xl shadow-2xl text-center"><h2 class="text-3xl font-bold">যোগাযোগ</h2><p class="mt-6 text-xl">01784-499362 / 01625-353284</p><p>asiftalukder970@gmail.com</p><button onclick="alert('মেসেজ ফিচার')" class="mt-8 bg-purple-600 text-white px-10 py-4 rounded-2xl"><i class="fas fa-paper-plane"></i> মেসেজ পাঠান</button></div>`;
+        }
+
+        // গ্লোবাল এক্সপোজ
+        window.closeModal = closeModal;
+        window.showAddCustomerModal = showAddCustomerModal;
+        window.showAddProductModal = showAddProductModal;
+        window.viewCustomer = viewCustomer;
+        // init
+        loadData();
+        updateClock();
+    })();
+</script>
+<!-- Fallback for calc (simple) -->
+<script>
+    window.calcPress = (k) => {
+        const inp = document.getElementById('calcInput');
+        if(!inp) return;
+        if(k==='C') inp.value = '0';
+        else if(k==='=') { try { inp.value = eval(inp.value); } catch{ inp.value='Error'; } }
+        else { if(inp.value==='0') inp.value=k; else inp.value+=k; }
+    };
+</script>
+</body>
+</html>
